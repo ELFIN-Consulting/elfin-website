@@ -105,11 +105,90 @@ else{document.documentElement.className+=' avia_desktop '};document.documentElem
 	<div id='main' role='main' class='all_colors' data-scroll-offset='118'>
 
 	<div class="lp">
+<style>
+/* Business case page visuals. Candidates for landing.css once a second page uses them. */
+.bc-label{display:block;font-size:12px;font-weight:600;letter-spacing:1.5px;text-transform:uppercase;color:var(--lp-orange-text)}
+
+/* Reported as -> decided on */
+.bc-translate{display:grid;grid-template-columns:1fr 130px 1fr;align-items:start;margin:36px 0 32px}
+.bc-translate .bc-arrow{align-self:center}
+.bc-translate .bc-label{white-space:nowrap}
+.bc-translate ul{list-style:none;margin:10px 0 0;padding:0}
+.bc-translate li{padding:11px 0;border-top:1px solid var(--lp-line);font-size:16px;color:var(--lp-ink)}
+.bc-translate li:last-child{border-bottom:1px solid var(--lp-line)}
+.bc-from li{color:var(--lp-muted)}
+.bc-arrow{padding:22px 16px 0;text-align:center;font-size:12px;color:var(--lp-muted)}
+.bc-arrow span{position:relative;display:block;padding-bottom:7px;border-bottom:1px solid var(--lp-orange)}
+.bc-arrow span::after{content:"";position:absolute;right:-1px;bottom:-5px;border-style:solid;border-width:4.5px 0 4.5px 8px;border-color:transparent transparent transparent var(--lp-orange)}
+
+/* Four places value shows up */
+.bc-matrix{display:grid;grid-template-columns:130px 1fr 1fr;margin:44px 0 0}
+.bc-x{padding:0 30px 12px}
+.bc-y{padding:28px 20px 0 0;border-top:1px solid var(--lp-line)}
+.bc-q{padding:26px 30px 30px;border-top:1px solid var(--lp-line)}
+.bc-q:nth-child(3n+2){border-right:1px solid var(--lp-line)}
+.bc-matrix > :nth-last-child(-n+3){border-bottom:1px solid var(--lp-line)}
+.lp .bc-q h3{margin-bottom:6px}
+.bc-q .bc-label{display:none;margin-bottom:6px}
+
+/* Illustrative example as bars */
+.bc-example{margin:44px 0 0}
+.bc-example figcaption{font-size:13px;color:var(--lp-muted);margin-bottom:18px}
+.bc-bar{display:grid;grid-template-columns:240px 1fr 60px;gap:16px;align-items:center;margin-bottom:12px;font-size:14px}
+.bc-track{display:block;height:14px}
+.bc-track--net{background:repeating-linear-gradient(135deg,#d6d6d6 0 1.5px,transparent 1.5px 6px)}
+.bc-fill{display:block;height:100%;background:#c3c9cc}
+.bc-track--net .bc-fill{background:var(--lp-orange)}
+.bc-val{font-weight:600;color:var(--lp-ink);text-align:right}
+.bc-bar--net .bc-val{color:var(--lp-orange-text)}
+.bc-foot{font-size:13px;color:var(--lp-muted);margin-top:16px}
+
+/* Process: numbered timeline, rows for what we do / what you get */
+.bc-flow{display:grid;grid-template-columns:150px repeat(4,minmax(0,1fr));grid-template-rows:auto auto auto;margin-top:50px}
+.bc-flow-labels{grid-column:1;grid-row:1/4;display:grid;grid-template-rows:subgrid}
+.bc-flow-labels .bc-label{color:var(--lp-orange-hover);padding:18px 20px 0 0;border-top:1px solid rgba(255,255,255,.2)}
+.bc-flow ol{grid-column:2/6;grid-row:1/4;display:grid;grid-template-columns:subgrid;grid-template-rows:subgrid;margin:0;padding:0;list-style:none}
+.bc-flow li{display:grid;grid-row:span 3;grid-template-rows:subgrid}
+.lp .bc-flow h3{position:relative;margin:0;padding:0 24px 22px 0;font-size:17px;letter-spacing:0}
+.bc-num{display:flex;align-items:center;justify-content:center;width:34px;height:34px;margin-bottom:14px;border:1.5px solid #fff;border-radius:50%;font-size:14px}
+.bc-flow h3::before{content:"";position:absolute;left:42px;right:8px;top:17px;height:1px;background:rgba(255,255,255,.4)}
+.bc-flow li:last-child h3::after{content:"";position:absolute;right:2px;top:13px;border-style:solid;border-width:4.5px 0 4.5px 8px;border-color:transparent transparent transparent rgba(255,255,255,.6)}
+.lp .bc-flow p{margin:0;padding:18px 24px 18px 0;border-top:1px solid rgba(255,255,255,.2);font-size:14px}
+.lp .bc-flow p.bc-out{font-weight:600;color:#fff}
+.bc-flow .bc-out .bc-label{display:none}
+
+@media (max-width:989px){
+  .bc-flow{display:block;margin-top:36px}
+  .bc-flow-labels{display:none}
+  .bc-flow ol{display:block}
+  .bc-flow li{display:block;position:relative;padding:0 0 30px 52px}
+  .bc-flow li:not(:last-child)::before{content:"";position:absolute;left:17px;top:40px;bottom:6px;width:1px;background:rgba(255,255,255,.4)}
+  .bc-num{position:absolute;left:0;top:0;margin:0}
+  .lp .bc-flow h3{position:static;padding:6px 0 8px}
+  .bc-flow h3::before,.bc-flow li:last-child h3::after{display:none}
+  .lp .bc-flow p{border:0;padding:0 0 10px}
+  .bc-flow .bc-out .bc-label{display:block;color:var(--lp-orange-hover);font-size:11px;margin-bottom:2px}
+}
+@media (max-width:767px){
+  .bc-translate{grid-template-columns:1fr 44px 1fr}
+  .bc-translate li{font-size:14px}
+  .bc-arrow{padding:22px 8px 0;font-size:0}
+  .bc-matrix{grid-template-columns:1fr}
+  .bc-x,.bc-y,.bc-corner{display:none}
+  .bc-q{padding:22px 0;border-right:0 !important}
+  .bc-q .bc-label{display:block}
+  .bc-matrix > :nth-last-child(-n+3){border-bottom:0}
+  .bc-matrix > :last-child{border-bottom:1px solid var(--lp-line)}
+  .bc-bar{grid-template-columns:1fr 52px;gap:6px 12px}
+  .bc-bar > :first-child{grid-column:1/-1}
+}
+</style>
+
 <section class="lp-hero">
   <div class="lp-wrap">
     <div class="lp-hero-text">
       <h1>Show what sustainability earns</h1>
-      <p>We turn your sustainability initiatives into business cases your CFO can approve: costs reduced, revenue won, risks avoided. Conservative by design, and built together with your finance team.</p>
+      <p>We put a figure on what your sustainability initiatives save and earn, in a business case your CFO can approve. Calculated conservatively and together with your finance team.</p>
       <div class="lp-actions">
         <a class="lp-btn" href="#contact">Book introduction call</a>
         <a class="lp-btn lp-btn--outline" href="#method">See how we calculate</a>
@@ -122,8 +201,13 @@ else{document.documentElement.className+=' avia_desktop '};document.documentElem
   <div class="lp-wrap lp-narrow">
     <h2>Sustainability investments are investments</h2>
     <p>A sustainability business case puts a figure on what an initiative makes or saves for your company itself: lower energy and material costs, tenders won, customers retained, penalties avoided, lower staff turnover, better financing terms.</p>
-    <p>Most initiatives create this value, but it is rarely counted. It is spread across many budgets and described in tonnes, scores and medals. Finance approves budgets in payback, cash flow and risk. With the EU Omnibus narrowing reporting duties, many initiatives can no longer rely on compliance alone. They have to show that they pay their way.</p>
-    <p>We translate them into the logic your CFO uses for every other investment: where the value shows up, how big it is, when it arrives and how certain it is.</p>
+    <p>Most initiatives create this value without anyone adding it up, because it is spread across many budgets and reported in units finance does not decide on. Since the EU Omnibus narrowed reporting duties, compliance is rarely reason enough on its own.</p>
+    <figure class="bc-translate" aria-label="Sustainability is reported in tonnes, scores and medals; finance decides on payback, cash flow and risk">
+      <div class="bc-from"><span class="bc-label">Reported as</span><ul><li>Tonnes of CO₂e</li><li>Ratings and scores</li><li>Medals and certificates</li></ul></div>
+      <div class="bc-arrow" aria-hidden="true"><span>we translate</span></div>
+      <div class="bc-to"><span class="bc-label">Decided on</span><ul><li>Payback</li><li>Cash flow</li><li>Risk</li></ul></div>
+    </figure>
+    <p>We use the logic your CFO applies to every other investment: where the value shows up, how big it is, when it arrives and how certain it is.</p>
   </div>
 </section>
 
@@ -142,43 +226,44 @@ else{document.documentElement.className+=' avia_desktop '};document.documentElem
 <section class="lp-section" id="method">
   <div class="lp-wrap">
     <div class="lp-narrow">
-      <h2>How we calculate</h2>
-      <p class="lp-lead">First we agree whether the initiative is a growth story or a protection story. Its value then shows up in one of four places.</p>
+      <h2>Value shows up in four places</h2>
+      <p class="lp-lead">First we agree whether the initiative is a growth story or a protection story. Then we look for its value on the cost and on the revenue side.</p>
     </div>
-    <div class="lp-grid lp-grid--2" style="margin-top:40px">
-      <div class="lp-card">
-        <h3>Costs reduced</h3>
-        <p>Lower spend on energy, materials, water, waste and logistics.</p>
-      </div>
-      <div class="lp-card">
-        <h3>Revenue generated</h3>
-        <p>New customers, price premiums and product lines with a documented lower footprint.</p>
-      </div>
-      <div class="lp-card">
-        <h3>Costs avoided</h3>
-        <p>Fewer fines, carbon costs, disruptions, staff turnover and supplier failures.</p>
-      </div>
-      <div class="lp-card">
-        <h3>Revenue protected</h3>
-        <p>Key accounts retained, market access secured, licence to operate kept.</p>
-      </div>
+    <div class="bc-matrix">
+      <div class="bc-corner"></div>
+      <div class="bc-x"><span class="bc-label">Costs</span></div>
+      <div class="bc-x"><span class="bc-label">Revenue</span></div>
+      <div class="bc-y"><span class="bc-label">Growth</span></div>
+      <div class="bc-q"><span class="bc-label">Growth · Costs</span><h3>Costs reduced</h3><p>Lower spend on energy, materials, water, waste and logistics.</p></div>
+      <div class="bc-q"><span class="bc-label">Growth · Revenue</span><h3>Revenue generated</h3><p>New customers, price premiums and product lines with a documented lower footprint.</p></div>
+      <div class="bc-y"><span class="bc-label">Protection</span></div>
+      <div class="bc-q"><span class="bc-label">Protection · Costs</span><h3>Costs avoided</h3><p>Fewer fines, carbon costs, disruptions, staff turnover and supplier failures.</p></div>
+      <div class="bc-q"><span class="bc-label">Protection · Revenue</span><h3>Revenue protected</h3><p>Key accounts retained, market access secured, licence to operate kept.</p></div>
     </div>
-    <div class="lp-narrow" style="margin-top:40px">
+    <div class="lp-narrow" style="margin-top:44px">
       <p>We check eight value drivers, from operational efficiency and talent to sales and cost of capital. A driver gets a number only if the data supports it. Every benefit is then cut by about a quarter for credibility, and the result is shown as a conservative, base and optimistic scenario.</p>
-      <p class="lp-note">Illustrative example: a waste recycling initiative with €283,500 gross annual benefit and €90,000 annualised cost shows a 215% return. After the credibility discount it is 136%. That is the figure we take to your CFO.</p>
+      <figure class="bc-example">
+        <figcaption>Illustrative example: waste recycling initiative, €283,500 gross annual benefit, €90,000 annualised cost</figcaption>
+        <div class="bc-bar"><span>Return before discount</span><span class="bc-track"><span class="bc-fill" style="width:100%"></span></span><span class="bc-val">215%</span></div>
+        <div class="bc-bar bc-bar--net"><span>After credibility discount</span><span class="bc-track bc-track--net"><span class="bc-fill" style="width:63.3%"></span></span><span class="bc-val">136%</span></div>
+        <p class="bc-foot">The lower figure is the one we take to your CFO.</p>
+      </figure>
     </div>
   </div>
 </section>
 
 <section class="lp-section lp-section--navy">
   <div class="lp-wrap">
-    <h2 class="lp-center">From initiative to approved budget</h2>
-    <ol class="lp-steps">
-      <li><h3>Framing</h3><p>We review your initiatives with sustainability and finance and pick what is worth quantifying.</p></li>
-      <li><h3>Quantification</h3><p>Data from finance, HR, procurement and sales; each driver calculated or scored.</p></li>
-      <li><h3>Business case</h3><p>A version for your CFO and one for your sustainability team, tested with finance.</p></li>
-      <li><h3>Tracking</h3><p>A template that shows the value actually realised, ready for the next budget round.</p></li>
-    </ol>
+    <h2>From initiative to approved budget</h2>
+    <div class="bc-flow">
+      <div class="bc-flow-labels" aria-hidden="true"><span></span><span class="bc-label">What we do</span><span class="bc-label">What you get</span></div>
+      <ol>
+      <li><h3><span class="bc-num">1</span>Framing</h3><p>We go through your initiatives with your sustainability and finance teams.</p><p class="bc-out"><span class="bc-label">Result</span>Shortlist of initiatives worth quantifying</p></li>
+      <li><h3><span class="bc-num">2</span>Quantification</h3><p>We collect data from finance, HR, procurement and sales and calculate each driver.</p><p class="bc-out"><span class="bc-label">Result</span>A figure or a score for every value driver</p></li>
+      <li><h3><span class="bc-num">3</span>Business case</h3><p>We build the model and scenarios and test them with your finance team.</p><p class="bc-out"><span class="bc-label">Result</span>A version for your CFO and one for your sustainability team</p></li>
+      <li><h3><span class="bc-num">4</span>Tracking</h3><p>We set up a template for the value actually realised.</p><p class="bc-out"><span class="bc-label">Result</span>Figures ready for the next budget round</p></li>
+      </ol>
+    </div>
   </div>
 </section>
 
@@ -186,8 +271,8 @@ else{document.documentElement.className+=' avia_desktop '};document.documentElem
   <div class="lp-wrap lp-narrow">
     <h2>Why work with us</h2>
     <ul class="lp-points">
-      <li><strong>We speak sustainability and finance</strong>We know what drives the value from our work on <a href="/focus/sustainability-business-case/">EcoVadis ratings</a>, <a href="/focus/ai-lca-pcf/">product footprints</a> and supply chains.</li>
-      <li><strong>We avoid the usual pitfalls</strong>No double counting, no societal value sold as company value, no false precision.</li>
+      <li><strong>We speak sustainability and finance</strong>Our work on <a href="/focus/sustainability-business-case/">EcoVadis ratings</a>, <a href="/focus/ai-lca-pcf/">product footprints</a> and supply chains shows us where the value comes from.</li>
+      <li><strong>We avoid the usual pitfalls</strong>We count each effect once, keep value for society out of the company case and show ranges where a single figure would suggest false precision.</li>
       <li><strong>Transparent models</strong>Every formula, assumption and source stays visible in your model, built on published research and corporate-finance practice.</li>
       <li><strong>Little effort for your teams</strong>Structured data requests and ready calculation templates.</li>
     </ul>
