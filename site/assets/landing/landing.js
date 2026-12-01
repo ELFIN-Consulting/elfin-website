@@ -32,4 +32,10 @@
   window.addEventListener("load", check);
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(check);
   check();
+
+  // Enfold keeps the header see-through for the first 50px of scrolling, so the
+  // hero text runs under the logo. Make the header solid as soon as the page moves.
+  function solid() { root.classList.toggle("lp-scrolled", window.pageYOffset > 0); }
+  window.addEventListener("scroll", solid, { passive: true });
+  solid();
 })();

@@ -506,3 +506,7 @@
    next to the logo (long German labels between 990px and ~1300px). */
 html.lp-nav-collapse #top .av-main-nav > li.menu-item { display: none; }
 html.lp-nav-collapse #top .av-burger-menu-main { display: block; }
+
+/* Header: solid as soon as the page is scrolled (landing.js sets lp-scrolled).
+   Enfold would keep it transparent for the first 50px. */
+html.lp-scrolled #top #header.av_header_transparency .header_bg { background-color: #041e2b; opacity: 0.85; }
