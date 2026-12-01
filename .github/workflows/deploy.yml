@@ -4,10 +4,16 @@
 # Voraussetzungen (Repo, GitHub-Variablen/Secrets, Server): siehe INDEX.md, Abschnitt "Pro App".
 name: CI & Deploy
 
+# Zwei Ziele auf demselben Server:
+#   main (Push/Merge)            -> live: https://elfin-consulting.com      (App elfin-website)
+#   Pull Request / anderer Branch -> Vorschau: https://test.elfin-consulting.com (App elfin-website-staging, noindex)
+# Die Vorschau zeigt immer den zuletzt aktualisierten Pull Request (Stand nach dem Merge).
 on:
   push:
     branches: [main]
-  workflow_dispatch: # manueller Re-Deploy: Actions → CI & Deploy → Run workflow
+  pull_request:
+    branches: [main]
+  workflow_dispatch: # manuell: auf main = Re-Deploy live, auf einem anderen Branch = Vorschau
 
 permissions:
   contents: read
@@ -46,14 +52,20 @@ jobs:
 
   deploy:
     needs: checks
-    if: github.ref == 'refs/heads/main'
+    # Pull Requests aus Forks bekommen keine Secrets und deployen nie
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    environment:
+      name: ${{ github.ref == 'refs/heads/main' && 'live' || 'staging' }}
+      url: ${{ github.ref == 'refs/heads/main' && 'https://elfin-consulting.com' || 'https://test.elfin-consulting.com' }}
     concurrency: # nur der Deploy wird serialisiert, nicht die Checks
-      group: deploy-${{ vars.APP_NAME }}
+      group: deploy-${{ github.ref == 'refs/heads/main' && 'live' || 'staging' }}
       cancel-in-progress: false # ein laufender Deploy wird nie abgebrochen
     env:
       TARGET: ${{ vars.SSH_USER }}@${{ vars.SSH_HOST }}
+      APP_NAME: ${{ github.ref == 'refs/heads/main' && vars.APP_NAME || vars.STAGING_APP_NAME }}
+      APP_DIR: ${{ github.ref == 'refs/heads/main' && vars.APP_DIR || vars.STAGING_APP_DIR }}
       # eindeutiger Ordner je Lauf – auch ein Re-Deploy derselben SHA schreibt nie ins laufende Release
       RELEASE: ${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
     steps:
@@ -72,10 +84,11 @@ jobs:
           chmod 600 ~/.ssh/id_ed25519 ~/.ssh/known_hosts
       - name: Release hochladen
         run: |
-          ssh "$TARGET" "mkdir -p '${{ vars.APP_DIR }}/releases/$RELEASE'"
-          rsync -az release/ "$TARGET:${{ vars.APP_DIR }}/releases/$RELEASE/"
+          test -n "$APP_NAME" && test -n "$APP_DIR"
+          ssh "$TARGET" "mkdir -p '$APP_DIR/releases/$RELEASE'"
+          rsync -az release/ "$TARGET:$APP_DIR/releases/$RELEASE/"
       - name: Aktivieren (Health-Check, bei Fehler automatischer Rollback)
-        run: ssh "$TARGET" "/usr/local/bin/activate-${{ vars.APP_NAME }} '$RELEASE'"
+        run: ssh "$TARGET" "/usr/local/bin/activate-$APP_NAME '$RELEASE'"
       - name: SSH-Key entfernen
         if: always()
         run: rm -f ~/.ssh/id_ed25519
