@@ -24,14 +24,23 @@ npm install          # einmalig
 npm run dev          # http://127.0.0.1:3000
 ```
 
-Texte und Bilder ändern sich direkt in `site/…/index.html` bzw. `site/wp-content/uploads/`. Danach:
+Texte und Bilder ändern sich direkt in `site/…/index.html` bzw. `site/wp-content/uploads/`. Neue Landingpages entstehen im Landing-Page-Kit im Team-SharePoint (`General/08_Website`, Einstieg `START HERE.docx`) und kommen mit `assemble.py --to-repo` hierher.
+
+Jede Änderung läuft über einen Pull Request, `main` ist geschützt (grüne Checks nötig, kein direkter Push; gemergt wird von Joschua):
 
 ```bash
+git switch main && git pull
+git switch -c landing/<thema>            # oder fix/<thema>
 npm run lint && npm run format:check && npm test
-git commit -am "…" && git push
+git add -A && git commit -m "…" && git push -u origin HEAD
+gh pr create --fill
 ```
 
-Der Push auf `main` startet GitHub Actions: prüfen, bauen, auf den Server laden, umschalten. Schlägt der Health-Check fehl, bleibt die alte Version aktiv.
+| Schritt                    | Was passiert                                                                                                                                                                                              |
+| -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Pull Request öffnen/pushen | GitHub Actions prüft und spielt den Stand auf die **Vorschau** https://test.elfin-consulting.com (nicht in Suchmaschinen, Formulare werden nur gespeichert). Es zeigt immer der zuletzt aktualisierte PR. |
+| Prüfung                    | Anfragende Person (optional Muttersprachler und Fachexperte) prüft die Vorschau, Joschua mergt.                                                                                                           |
+| Merge auf `main`           | Deploy **live** auf https://elfin-consulting.com. Schlägt der Health-Check fehl, bleibt die alte Version aktiv.                                                                                           |
 
 ## Was gegenüber WordPress anders ist (bewusst)
 
