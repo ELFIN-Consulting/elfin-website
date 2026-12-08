@@ -24,7 +24,7 @@ npm install          # einmalig
 npm run dev          # http://127.0.0.1:3000
 ```
 
-Texte und Bilder ändern sich direkt in `site/…/index.html` bzw. `site/wp-content/uploads/`. Neue Landingpages entstehen im Landing-Page-Kit im Team-SharePoint (`AI Hub/Website`, Einstieg `START-HERE.md`) und kommen mit `assemble.py --to-repo` hierher.
+Texte und Bilder ändern sich direkt in `site/…/index.html` bzw. `site/wp-content/uploads/`. Neue Landingpages entstehen im Landing-Page-Kit im Team-SharePoint (`General/08_Website`, Einstieg `START HERE.docx`) und kommen mit `assemble.py --to-repo` hierher.
 
 Jede Änderung läuft über einen Pull Request, `main` ist geschützt (grüne Checks und eine Freigabe nötig):
 
