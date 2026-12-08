@@ -26,7 +26,7 @@ npm run dev          # http://127.0.0.1:3000
 
 Texte und Bilder ändern sich direkt in `site/…/index.html` bzw. `site/wp-content/uploads/`. Neue Landingpages entstehen im Landing-Page-Kit im Team-SharePoint (`General/08_Website`, Einstieg `START HERE.docx`) und kommen mit `assemble.py --to-repo` hierher.
 
-Jede Änderung läuft über einen Pull Request, `main` ist geschützt (grüne Checks und eine Freigabe nötig):
+Jede Änderung läuft über einen Pull Request, `main` ist geschützt (grüne Checks nötig, kein direkter Push; gemergt wird von Joschua):
 
 ```bash
 git switch main && git pull
@@ -39,7 +39,7 @@ gh pr create --fill
 | Schritt                    | Was passiert                                                                                                                                                                                              |
 | -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Pull Request öffnen/pushen | GitHub Actions prüft und spielt den Stand auf die **Vorschau** https://test.elfin-consulting.com (nicht in Suchmaschinen, Formulare werden nur gespeichert). Es zeigt immer der zuletzt aktualisierte PR. |
-| Freigabe                   | Eine zweite Person prüft die Vorschau und gibt den PR frei.                                                                                                                                               |
+| Prüfung                    | Anfragende Person (optional Muttersprachler und Fachexperte) prüft die Vorschau, Joschua mergt.                                                                                                           |
 | Merge auf `main`           | Deploy **live** auf https://elfin-consulting.com. Schlägt der Health-Check fehl, bleibt die alte Version aktiv.                                                                                           |
 
 ## Was gegenüber WordPress anders ist (bewusst)
