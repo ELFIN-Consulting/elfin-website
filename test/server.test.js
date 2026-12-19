@@ -195,3 +195,71 @@ test("kununu-Siegel kommt vom eigenen Server", async () => {
   assert.match(res.headers.get("content-security-policy"), /sandbox/);
   assert.match(await res.text(), /<svg/);
 });
+
+test("Workshop-Anmeldung: speichert, antwortet als JSON, prüft Pflichtfelder", async () => {
+  const valid = {
+    event: "handprint-workshop-2027",
+    lang: "de",
+    first_name: "Erika",
+    last_name: "Muster",
+    email: "erika@example.com",
+    company: "=Muster GmbH",
+    role: "Sales",
+    industry: "Chemicals",
+    motivation: "Neugier & Praxis",
+    consent_registration: "1",
+    website: "",
+  };
+  const post = (fields, accept = "application/json") =>
+    get("/forms/register", {
+      method: "POST",
+      headers: { accept },
+      body: new URLSearchParams(fields),
+    });
+
+  const ok = await post(valid);
+  assert.equal(ok.status, 200);
+  const data = await ok.json();
+  assert.equal(data.ok, true);
+  assert.match(data.message, /Vielen Dank für Ihre Anmeldung/);
+
+  const file = join(stateDir, "submissions.jsonl");
+  const saved = JSON.parse(
+    (await readFile(file, "utf8")).trim().split("\n").at(-1),
+  );
+  assert.equal(saved.form, "handprint-workshop-2027");
+  assert.equal(saved.page, "/de/handprint-workshop/");
+  assert.equal(saved.fields.Company, "=Muster GmbH");
+  assert.equal(saved.fields["Consent follow-up contact"], "no");
+
+  const before = await readFile(file, "utf8");
+  for (const bad of [
+    { ...valid, consent_registration: "" },
+    { ...valid, industry: "Mining" },
+    { ...valid, email: "keine-mail" },
+    { ...valid, motivation: "" },
+    { ...valid, role: "x".repeat(201) },
+  ]) {
+    const res = await post(bad);
+    assert.equal(res.status, 400);
+    assert.equal((await res.json()).ok, false);
+  }
+  const bot = await post({ ...valid, website: "spam" });
+  assert.equal(bot.status, 200);
+  assert.equal(await readFile(file, "utf8"), before);
+
+  const unknown = await post({ ...valid, event: "gibt-es-nicht" });
+  assert.equal(unknown.status, 404);
+});
+
+test("Workshop-Anmeldung ohne JavaScript: kurze HTML-Seite mit Link zurück", async () => {
+  const res = await get("/forms/register", {
+    method: "POST",
+    headers: { accept: "text/html" },
+    body: new URLSearchParams({ event: "handprint-workshop-2027", lang: "en" }),
+  });
+  assert.equal(res.status, 400);
+  const html = await res.text();
+  assert.match(html, /Please fill in all required fields/);
+  assert.match(html, /href="\/focus\/handprint-workshop\/"/);
+});

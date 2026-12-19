@@ -3,13 +3,16 @@
 //     und übernimmt aus der Antwort das Element .ajaxresponse.
 //   - Contact Form 7 (EcoVadis): das CF7-JS spricht die REST-Adressen unter /wp-json/contact-form-7/v1/ an.
 // Beide Front-ends bleiben unverändert; der Server antwortet im jeweils erwarteten Format.
+//   - Veranstaltungs-Anmeldung (Landingpages): landing.js schickt per fetch an REGISTER_PATH
+//     und zeigt die Meldung aus der JSON-Antwort an. Veranstaltungen stehen in events.js.
 //
 // Einsendungen werden in $STATE_DIRECTORY/submissions.jsonl gespeichert (systemd: /var/lib/<app>).
 // Danach gehen sie per Microsoft 365 an FORM_RECIPIENT (mail.js), sobald das eingerichtet ist.
 import { appendFile, mkdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { Readable } from "node:stream";
-import { sendChecklist, sendSubmission } from "./mail.js";
+import { EVENTS, REGISTER_PATH } from "./events.js";
+import { sendChecklist, sendRegistration, sendSubmission } from "./mail.js";
 
 const MAX_BODY = 32 * 1024;
 const CF7_PREFIX = "/wp-json/contact-form-7/v1/contact-forms/";
@@ -17,6 +20,8 @@ const CF7_SCHEMA = new URL("./cf7-schema-4662.json", import.meta.url);
 const RATE_WINDOW_MS = 10 * 60 * 1000;
 const RATE_MAX = 5;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[a-zA-Z]{2,20}$/;
+const MAX_FIELD = 200;
+const MAX_TEXT = 2000;
 
 const TEXT = {
   en: {
@@ -29,6 +34,11 @@ const TEXT = {
     email: "Please enter an email address.",
     accept:
       "You must accept the terms and conditions before sending your message.",
+    registered:
+      "Thank you for registering. We will review your registration and confirm your place by email.",
+    regInvalid:
+      "Please fill in all required fields, enter a valid email address and agree to the processing of your data.",
+    back: "Back to the page",
   },
   de: {
     sent: "Ihre Nachricht wurde versendet!",
@@ -42,6 +52,11 @@ const TEXT = {
     email: "Bitte geben Sie eine E-Mail-Adresse ein.",
     accept:
       "Sie müssen die Bedingungen akzeptieren, bevor Sie Ihre Nachricht senden.",
+    registered:
+      "Vielen Dank für Ihre Anmeldung. Wir prüfen Ihre Angaben und bestätigen Ihren Platz per E-Mail.",
+    regInvalid:
+      "Bitte füllen Sie alle Pflichtfelder aus, geben Sie eine gültige E-Mail-Adresse an und stimmen Sie der Verarbeitung Ihrer Daten zu.",
+    back: "Zurück zur Seite",
   },
 };
 
@@ -57,6 +72,9 @@ export function isFormRequest(req, pathname) {
 export async function handleForm(req, res, pathname, publicDir) {
   if (pathname.startsWith(CF7_PREFIX)) {
     return handleCf7(req, res, pathname);
+  }
+  if (pathname === REGISTER_PATH) {
+    return handleRegistration(req, res);
   }
   return handleAvia(req, res, pathname, publicDir);
 }
@@ -255,23 +273,113 @@ async function handleCf7(req, res, pathname) {
   });
 }
 
+// --- Veranstaltungs-Anmeldung --------------------------------------------------
+
+async function handleRegistration(req, res) {
+  const body = await readBody(req, res);
+  if (body === null) {
+    return;
+  }
+  const params = new URLSearchParams(body.toString("utf8"));
+  const get = (k) => String(params.get(k) ?? "").trim();
+  const lang = get("lang") === "de" ? "de" : "en";
+  const event = EVENTS[get("event")];
+  // Ohne JavaScript schickt der Browser das Formular normal ab: dann eine kleine HTML-Seite
+  const wantsJson = /application\/json/.test(req.headers.accept ?? "");
+  const reply = (status, ok, message) => {
+    if (wantsJson) {
+      return sendJson(res, status, { ok, message });
+    }
+    const back = event?.pages[lang] ?? (lang === "de" ? "/de/" : "/");
+    return sendHtml(
+      res,
+      status,
+      `<!doctype html><html lang="${lang}"><meta charset="utf-8"><meta name="robots" content="noindex"><title>ELFIN Consulting</title><p>${message}</p><p><a href="${back}">${TEXT[lang].back}</a></p></html>`,
+    );
+  };
+
+  if (!event || req.method !== "POST") {
+    return sendJson(res, 404, { ok: false, message: "unknown event" });
+  }
+  if (get("website") !== "") {
+    return reply(200, true, TEXT[lang].registered); // Honeypot: Bot, so tun, als ob
+  }
+  const short = [
+    "first_name",
+    "last_name",
+    "email",
+    "company",
+    "role",
+    "industry",
+  ];
+  const invalid =
+    short.some((k) => get(k) === "" || get(k).length > MAX_FIELD) ||
+    get("motivation") === "" ||
+    get("motivation").length > MAX_TEXT ||
+    !EMAIL_RE.test(get("email")) ||
+    !event.industries.includes(get("industry")) ||
+    get("consent_registration") !== "1";
+  if (invalid) {
+    return reply(400, false, TEXT[lang].regInvalid);
+  }
+  if (rateLimited(req)) {
+    return reply(429, false, TEXT[lang].tooMany);
+  }
+
+  await store(
+    {
+      form: get("event"),
+      page: event.pages[lang],
+      lang,
+      fields: {
+        "First name": get("first_name"),
+        "Last name": get("last_name"),
+        Email: get("email"),
+        Company: get("company"),
+        Role: get("role"),
+        Industry: get("industry"),
+        "Why join": get("motivation"),
+        "Consent registration": "yes",
+        "Consent follow-up contact":
+          get("consent_followup") === "1" ? "yes" : "no",
+      },
+    },
+    async (record, file) =>
+      sendRegistration(record, await readEntries(file, record.form), event),
+  );
+  return reply(200, true, TEXT[lang].registered);
+}
+
+/** Alle gespeicherten Einsendungen eines Formulars (für die CSV-Liste im Anhang). */
+async function readEntries(file, form) {
+  const text = await readFile(file, "utf8").catch(() => "");
+  return text
+    .split("\n")
+    .filter(Boolean)
+    .flatMap((line) => {
+      try {
+        const r = JSON.parse(line);
+        return r.form === form ? [r] : [];
+      } catch {
+        return [];
+      }
+    });
+}
+
 // --- Gemeinsam ---------------------------------------------------------------
 
-async function store(entry) {
+async function store(entry, send = (record) => sendSubmission(record)) {
   const dir = process.env.STATE_DIRECTORY ?? join(process.cwd(), "var");
   await mkdir(dir, { recursive: true });
+  const file = join(dir, "submissions.jsonl");
   const record = { at: new Date().toISOString(), ...entry };
-  await appendFile(
-    join(dir, "submissions.jsonl"),
-    `${JSON.stringify(record)}\n`,
-    {
-      mode: 0o600,
-    },
-  );
+  await appendFile(file, `${JSON.stringify(record)}\n`, {
+    mode: 0o600,
+  });
   // Versand im Hintergrund: die Antwort an den Browser wartet nicht auf Microsoft,
   // und submissions.jsonl bleibt die Sicherung, falls der Versand scheitert.
   // Keine personenbezogenen Daten ins Log.
-  sendSubmission(record).then(
+  send(record, file).then(
     (sent) =>
       console.log(
         `Formular "${entry.form}" von ${entry.page} gespeichert${sent ? " und per Mail weitergeleitet" : ", Mailversand nicht eingerichtet"}.`,
