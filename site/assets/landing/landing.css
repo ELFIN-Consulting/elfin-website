@@ -375,6 +375,89 @@
 .lp-form .lp-btn {
   justify-self: start;
 }
+/* Registration form (event pages) on soft grey: visible labels, two columns */
+.lp-form--register {
+  grid-template-columns: 1fr 1fr;
+  gap: 18px 20px;
+  margin-top: 36px;
+}
+.lp-form--register .lp-field {
+  display: grid;
+  gap: 6px;
+  align-content: start;
+}
+.lp-form--register .lp-field--full,
+.lp-form--register .lp-btn {
+  grid-column: 1 / -1;
+}
+#top .lp-form--register label {
+  margin: 0;
+  font: 600 13px Montserrat, Arial, Helvetica, sans-serif;
+  color: var(--lp-navy);
+}
+#top .lp-form--register input[type="text"],
+#top .lp-form--register input[type="email"],
+#top .lp-form--register select,
+#top .lp-form--register textarea {
+  width: 100%;
+  margin: 0;
+  border: 1px solid #c9c9c9;
+  border-radius: 4px;
+  padding: 12px 14px;
+  font: 400 15px Montserrat, Arial, Helvetica, sans-serif;
+  line-height: 1.4;
+  color: var(--lp-text);
+  background: #fff;
+  height: auto;
+}
+#top .lp-form--register textarea {
+  min-height: 110px;
+  resize: vertical;
+}
+#top .lp-form--register input:focus,
+#top .lp-form--register select:focus,
+#top .lp-form--register textarea:focus {
+  outline: 2px solid var(--lp-orange);
+  outline-offset: 1px;
+}
+#top .lp-form--register label.lp-consent {
+  font-weight: 400;
+  color: var(--lp-text);
+  line-height: 1.5;
+}
+.lp-form--register .lp-consent input {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin: 1px 0 0;
+  accent-color: var(--lp-orange);
+}
+.lp-form--register .lp-small {
+  margin: 0;
+  font-size: 12px;
+  color: var(--lp-muted);
+}
+.lp-form-msg {
+  margin: 0;
+  color: #b3261e;
+  font-weight: 600;
+}
+.lp-form-msg:empty {
+  display: none;
+}
+.lp-form-done {
+  margin: 36px 0 0;
+  padding: 22px 24px;
+  background: #fff;
+  border-left: 3px solid var(--lp-orange);
+  font-weight: 600;
+  color: var(--lp-navy);
+}
+@media (max-width: 767px) {
+  .lp-form--register {
+    grid-template-columns: 1fr;
+  }
+}
 .lp-sr {
   position: absolute;
   width: 1px;

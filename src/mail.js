@@ -11,6 +11,8 @@
 //   M365_TENANT_ID, M365_CLIENT_ID, M365_CLIENT_SECRET  App-Registrierung mit Mail.Send (Anwendung)
 //   MAIL_FROM        Absender-Postfach, z. B. website@elfin.works
 //   FORM_RECIPIENT   Empfänger, mehrere durch Komma getrennt
+//   EVENT_RECIPIENT  Empfänger der Veranstaltungs-Anmeldungen (optional, sonst FORM_RECIPIENT);
+//                    die Bestätigung an die angemeldete Person nennt ihn als Antwortadresse
 //   CHECKLIST_FILE   Pfad zum EcoVadis-PDF (nur für den Versand der Checkliste)
 import { readFile } from "node:fs/promises";
 
@@ -36,10 +38,22 @@ export function mailConfig(env = process.env) {
     clientId: env.M365_CLIENT_ID,
     secret: env.M365_CLIENT_SECRET,
     from: env.MAIL_FROM,
-    to: env.FORM_RECIPIENT.split(",")
-      .map((s) => s.trim())
-      .filter(Boolean),
+    to: list(env.FORM_RECIPIENT),
+    eventTo: list(env.EVENT_RECIPIENT || env.FORM_RECIPIENT),
   };
+}
+
+// Antworten der angemeldeten Person gehen nur an die erste Adresse
+// (das Team-Postfach), nicht an alle Empfänger der Benachrichtigung.
+export function eventReplyTo(cfg) {
+  return cfg.eventTo.slice(0, 1);
+}
+
+function list(value) {
+  return String(value ?? "")
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean);
 }
 
 async function accessToken(cfg) {
@@ -155,6 +169,91 @@ export async function sendSubmission(entry, env = process.env) {
   }
   await graphSend(cfg, buildMessage(entry, cfg.to));
   return true;
+}
+
+// --- Veranstaltungs-Anmeldung --------------------------------------------------
+
+/**
+ * Anmeldung weiterleiten: Mail an EVENT_RECIPIENT mit allen bisherigen Anmeldungen als CSV,
+ * dann die Eingangsbestätigung an die angemeldete Person. false, wenn Mail nicht eingerichtet ist.
+ */
+export async function sendRegistration(entry, all, event, env = process.env) {
+  const cfg = mailConfig(env);
+  if (!cfg.ok) {
+    return false;
+  }
+  await graphSend(cfg, buildRegistrationNotification(entry, all, cfg.eventTo));
+  await graphSend(
+    cfg,
+    buildRegistrationConfirmation(entry, event, eventReplyTo(cfg)),
+  );
+  return true;
+}
+
+/** Mail an das Team: Felder im Klartext, Antwort an die Person, CSV aller Anmeldungen im Anhang. */
+export function buildRegistrationNotification(entry, all, to) {
+  const msg = buildMessage(entry, to);
+  const company = String(entry.fields.Company ?? "")
+    .replace(/\s+/g, " ")
+    .slice(0, 80);
+  return {
+    ...msg,
+    subject: `[Website] Workshop registration: ${company} (${all.length} in total)`,
+    attachments: [
+      {
+        "@odata.type": "#microsoft.graph.fileAttachment",
+        name: `${entry.form}-registrations.csv`,
+        contentType: "text/csv",
+        contentBytes: Buffer.from(registrationsCsv(all), "utf8").toString(
+          "base64",
+        ),
+      },
+    ],
+  };
+}
+
+/** CSV für Excel: UTF-8 mit BOM, Semikolon, jede Zelle in Anführungszeichen, keine Formeln. */
+export function registrationsCsv(all) {
+  const labels = [...new Set(all.flatMap((r) => Object.keys(r.fields)))];
+  const cell = (v) => {
+    let s = String(v ?? "").replace(/\r?\n/g, " ");
+    if (/^[=+\-@\t\r]/.test(s)) {
+      s = `'${s}`;
+    }
+    return `"${s.replace(/"/g, '""')}"`;
+  };
+  const rows = [
+    ["Received", "Language", ...labels],
+    ...all.map((r) => [r.at, r.lang, ...labels.map((l) => r.fields[l])]),
+  ];
+  return `\ufeff${rows.map((row) => row.map(cell).join(";")).join("\r\n")}\r\n`;
+}
+
+const REGISTRATION_TEXT = {
+  en: {
+    subject: (e) => `Your registration: ${e.title}`,
+    body: (name, e) =>
+      `Hello ${name},\n\nthank you for registering for our workshop "${e.title}".\n\nWe have received your registration. Your place is not confirmed yet: we will review your registration and confirm your place by email.\n\nDate: ${e.when.en}\nPlace: ${e.place.en}\n\nIf you have any questions, simply reply to this email.\n\nKind regards\nELFIN Consulting GmbH\nIm Mediapark 6b, 50670 Cologne, Germany\nhttps://elfin-consulting.com\n`,
+  },
+  de: {
+    subject: (e) => `Ihre Anmeldung: ${e.title}`,
+    body: (name, e) =>
+      `Guten Tag ${name},\n\nvielen Dank für Ihre Anmeldung zu unserem Workshop „${e.title}“.\n\nWir haben Ihre Anmeldung erhalten. Ihr Platz ist noch nicht bestätigt: Wir prüfen Ihre Angaben und bestätigen Ihren Platz per E-Mail.\n\nDatum: ${e.when.de}\nOrt: ${e.place.de}\n\nBei Fragen antworten Sie einfach auf diese E-Mail.\n\nFreundliche Grüße\nELFIN Consulting GmbH\nIm Mediapark 6b, 50670 Köln\nhttps://elfin-consulting.com/de/\n`,
+  },
+};
+
+/** Eingangsbestätigung an die angemeldete Person; Antworten gehen an das Veranstaltungs-Postfach. */
+export function buildRegistrationConfirmation(entry, event, replyTo) {
+  const text = REGISTRATION_TEXT[entry.lang] ?? REGISTRATION_TEXT.en;
+  const name = String(entry.fields["First name"] ?? "")
+    .replace(/\s+/g, " ")
+    .slice(0, 100);
+  return {
+    subject: text.subject(event),
+    body: { contentType: "Text", content: text.body(name, event) },
+    toRecipients: [{ emailAddress: { address: entry.fields.Email } }],
+    replyTo: replyTo.map((address) => ({ emailAddress: { address } })),
+  };
 }
 
 async function graphSend(cfg, message) {

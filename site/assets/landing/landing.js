@@ -39,3 +39,38 @@
   window.addEventListener("scroll", solid, { passive: true });
   solid();
 })();
+
+/* Registration forms (form[data-lp-form]): send with fetch and show the
+   server's answer in place of the form. Without JS the form still posts. */
+(function () {
+  var forms = document.querySelectorAll("form[data-lp-form]");
+  Array.prototype.forEach.call(forms, function (form) {
+    var status = form.querySelector(".lp-form-msg");
+    var btn = form.querySelector("button[type=submit]");
+    form.addEventListener("submit", function (e) {
+      e.preventDefault();
+      btn.disabled = true;
+      status.textContent = "";
+      fetch(form.action, {
+        method: "POST",
+        headers: { accept: "application/json" },
+        body: new URLSearchParams(new FormData(form))
+      })
+        .then(function (r) { return r.json(); })
+        .then(function (d) {
+          if (!d.ok) throw { server: d.message };
+          var done = document.createElement("p");
+          done.className = "lp-form-done";
+          done.setAttribute("role", "status");
+          done.setAttribute("tabindex", "-1");
+          done.textContent = d.message;
+          form.parentNode.replaceChild(done, form);
+          done.focus();
+        })
+        .catch(function (err) {
+          status.textContent = (err && err.server) || form.getAttribute("data-error");
+          btn.disabled = false;
+        });
+    });
+  });
+})();
