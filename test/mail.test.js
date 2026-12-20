@@ -4,6 +4,7 @@ import {
   buildChecklistMessage,
   buildMessage,
   buildRegistrationConfirmation,
+  eventReplyTo,
   buildRegistrationNotification,
   mailConfig,
   registrationsCsv,
@@ -99,6 +100,16 @@ test("EVENT_RECIPIENT ersetzt FORM_RECIPIENT nur für Anmeldungen", () => {
   const cfg = mailConfig({ ...base, EVENT_RECIPIENT: "events@example.com" });
   assert.deepEqual(cfg.to, ["service@example.com"]);
   assert.deepEqual(cfg.eventTo, ["events@example.com"]);
+  const many = mailConfig({
+    ...base,
+    EVENT_RECIPIENT: "events@example.com, a@example.com,b@example.com",
+  });
+  assert.deepEqual(many.eventTo, [
+    "events@example.com",
+    "a@example.com",
+    "b@example.com",
+  ]);
+  assert.deepEqual(eventReplyTo(many), ["events@example.com"]);
 });
 
 test("Anmeldung: Mail ans Team mit CSV aller Anmeldungen, Antwort an die Person", () => {

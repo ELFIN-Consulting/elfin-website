@@ -43,6 +43,12 @@ export function mailConfig(env = process.env) {
   };
 }
 
+// Antworten der angemeldeten Person gehen nur an die erste Adresse
+// (das Team-Postfach), nicht an alle Empfänger der Benachrichtigung.
+export function eventReplyTo(cfg) {
+  return cfg.eventTo.slice(0, 1);
+}
+
 function list(value) {
   return String(value ?? "")
     .split(",")
@@ -179,7 +185,7 @@ export async function sendRegistration(entry, all, event, env = process.env) {
   await graphSend(cfg, buildRegistrationNotification(entry, all, cfg.eventTo));
   await graphSend(
     cfg,
-    buildRegistrationConfirmation(entry, event, cfg.eventTo),
+    buildRegistrationConfirmation(entry, event, eventReplyTo(cfg)),
   );
   return true;
 }

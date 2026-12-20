@@ -58,7 +58,7 @@ Port 3002, eingerichtet mit `server/setup-app.sh elfin-website 3002 <domain>` (s
 ```
 NOINDEX=1                              # nur solange die Seite Vorschau ist
 FORM_RECIPIENT=service@elfin-consulting.com   # mehrere durch Komma
-EVENT_RECIPIENT=events@elfin-consulting.com  # Veranstaltungs-Anmeldungen (src/events.js)
+EVENT_RECIPIENT=events@elfin-consulting.com  # Veranstaltungs-Anmeldungen (src/events.js); mehrere Adressen mit Komma, die erste ist die Antwortadresse
 MAIL_FROM=website@elfin.works          # Absender-Postfach in Microsoft 365
 M365_TENANT_ID=…
 M365_CLIENT_ID=…
@@ -66,4 +66,4 @@ M365_CLIENT_SECRET=…
 CHECKLIST_FILE=/etc/elfin-website/ecovadis-checklist.pdf
 ```
 
-Ohne die `M365_*`-Werte werden Einsendungen nur gespeichert. Anmeldungen zu Veranstaltungen (`src/events.js`, Formular an `/forms/register`) gehen an `EVENT_RECIPIENT` mit allen bisherigen Anmeldungen als CSV im Anhang; die angemeldete Person bekommt eine Eingangsbestätigung mit `EVENT_RECIPIENT` als Antwortadresse. Mit ihnen geht jede Einsendung an `FORM_RECIPIENT`, und wer die EcoVadis-Checkliste anfordert, bekommt die PDF direkt per Mail. Die PDF liegt nur auf dem Server (`CHECKLIST_FILE`), nicht in diesem öffentlichen Repo; ohne den Wert wird keine Checkliste verschickt. Die App-Registrierung in Microsoft Entra braucht die Anwendungsberechtigung **Mail.Send** (Microsoft Graph) mit Administratorzustimmung, beschränkt auf das Absender-Postfach (Exchange „RBAC for Applications“).
+Ohne die `M365_*`-Werte werden Einsendungen nur gespeichert. Anmeldungen zu Veranstaltungen (`src/events.js`, Formular an `/forms/register`) gehen an `EVENT_RECIPIENT` mit allen bisherigen Anmeldungen als CSV im Anhang; die angemeldete Person bekommt eine Eingangsbestätigung mit der ersten Adresse aus `EVENT_RECIPIENT` als Antwortadresse. Mit ihnen geht jede Einsendung an `FORM_RECIPIENT`, und wer die EcoVadis-Checkliste anfordert, bekommt die PDF direkt per Mail. Die PDF liegt nur auf dem Server (`CHECKLIST_FILE`), nicht in diesem öffentlichen Repo; ohne den Wert wird keine Checkliste verschickt. Die App-Registrierung in Microsoft Entra braucht die Anwendungsberechtigung **Mail.Send** (Microsoft Graph) mit Administratorzustimmung, beschränkt auf das Absender-Postfach (Exchange „RBAC for Applications“).
