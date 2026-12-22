@@ -249,6 +249,24 @@
   font-size: 14px;
   font-weight: 600;
 }
+/* Box on a light section (e.g. event key facts): framed table, fixed label column */
+.lp-section:not(.lp-section--navy, .lp-section--orange) .lp-box {
+  background: #fff;
+  border: 1px solid var(--lp-line);
+  border-top: 4px solid var(--lp-orange);
+  border-radius: 10px;
+  padding: 24px 28px 10px;
+}
+.lp-section:not(.lp-section--navy, .lp-section--orange) .lp-box dl > div {
+  grid-template-columns: 110px 1fr;
+  border-top-color: var(--lp-line);
+}
+.lp-section:not(.lp-section--navy, .lp-section--orange) .lp-box dl > div:first-child {
+  border-top: 0;
+}
+.lp-section:not(.lp-section--navy, .lp-section--orange) .lp-box dd {
+  font-size: 15px;
+}
 
 /* ---------- Lists ---------- */
 /* Title + one line, no icons (feedback: no checkmarks) */
@@ -274,6 +292,14 @@
 }
 .lp ul.lp-bullets li {
   margin-bottom: 6px;
+}
+/* Theme bullets are orange: invisible on the orange band */
+.lp ul.lp-bullets > li {
+  list-style: disc;
+}
+.lp-section--orange ul.lp-bullets > li::marker,
+.lp-section--navy ul.lp-bullets > li::marker {
+  color: #fff;
 }
 
 /* ---------- Cards ---------- */
